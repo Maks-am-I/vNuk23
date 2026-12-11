@@ -97,7 +97,6 @@
 
   #screen-app{display:none}
   .app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
-  @media(max-width:900px){.app{grid-template-columns:1fr}.sidebar{display:none}}
 
   .sidebar{background:linear-gradient(180deg,#1b2a4a,#14203a);color:#e8eefc;display:flex;flex-direction:column;padding:22px 16px;position:sticky;top:0;height:100vh}
   .logo{display:flex;align-items:center;gap:12px;padding:0 8px 20px;cursor:pointer;border-radius:12px;transition:.18s}
@@ -122,6 +121,8 @@
 
   .main{display:flex;flex-direction:column;min-width:0}
   .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 28px;background:rgba(255,255,255,.9);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .topbar-actions{display:flex;align-items:center;gap:10px}
+  .mobile-menu{display:none}
   .page-title{font-size:22px;font-weight:800;margin:0}
   .page-sub{font-size:13.5px;color:var(--muted);margin-top:2px}
   .content{padding:24px 28px 44px;display:flex;flex-direction:column;gap:22px}
@@ -131,6 +132,17 @@
   .grid-2-1{grid-template-columns:2fr 1fr}
   @media(max-width:1100px){.grid-3{grid-template-columns:repeat(2,1fr)}.grid-2-1{grid-template-columns:1fr}}
   @media(max-width:780px){.grid-2,.grid-3{grid-template-columns:1fr}}
+  @media(max-width:900px){
+    .app{grid-template-columns:minmax(0,1fr)}
+    .sidebar{display:none}
+    .topbar{position:static;flex-wrap:wrap;gap:12px;padding:14px 16px}
+    .topbar-actions{flex-wrap:wrap}
+    .mobile-menu{display:block;flex-basis:100%}
+    .mobile-menu summary{cursor:pointer;font-weight:700;padding:10px 0}
+    .mobile-menu .nav-item{color:var(--ink)}
+    .mobile-menu .logout-btn{margin-top:8px;color:var(--ink);background:var(--bg)}
+    .content{padding:16px 16px 32px}
+  }
 
   .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
   .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
@@ -287,10 +299,15 @@
           <h1 class="page-title" id="pageTitle">—</h1>
           <div class="page-sub" id="pageSub">—</div>
         </div>
-        <div style="display:flex;align-items:center;gap:10px">
+        <div class="topbar-actions">
           <button class="btn btn-ghost btn-sm" onclick="toggleFontSize()" id="fontBtn" title="Крупный шрифт">🔠 Крупный шрифт</button>
           <div class="ava" style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#4f8bff,#12b886);display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;overflow:hidden" id="topAva">?</div>
         </div>
+        <details class="mobile-menu" id="mobileMenu">
+          <summary>Меню</summary>
+          <nav class="nav" id="mobileNav"></nav>
+          <button class="logout-btn" onclick="logout()">Выйти</button>
+        </details>
       </header>
       <main class="content" id="content"></main>
     </div>
@@ -650,8 +667,10 @@ const TITLES = {
 
 function buildNav(){
   const role=DB.user.role;
-  $('#nav').innerHTML = NAV[role].map(n=>`<button class="nav-item" data-page="${n.id}"><span class="nav-ico">${n.icon}</span> ${n.label}</button>`).join('');
-  $$('#nav .nav-item').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
+  const items = NAV[role].map(n=>`<button class="nav-item" data-page="${n.id}"><span class="nav-ico">${n.icon}</span> ${n.label}</button>`).join('');
+  $('#nav').innerHTML = items;
+  $('#mobileNav').innerHTML = items;
+  $$('#nav .nav-item, #mobileNav .nav-item').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
   $('#sideRole').textContent = role==='senior'?'пенсионер':'волонтёр';
 }
 function updateUserMini(){
@@ -660,7 +679,10 @@ function updateUserMini(){
 }
 function goHome(){ if(DB.user) go(DB.user.role==='senior'?'senior-home':'volunteer-home'); }
 function go(page){
-  $$('#nav .nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+  const mobileMenu = $('#mobileMenu');
+  if(mobileMenu.open && mobileMenu.contains(document.activeElement)) mobileMenu.querySelector('summary').focus();
+  mobileMenu.open = false;
+  $$('#nav .nav-item, #mobileNav .nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
   const [t,s]=TITLES[page]||['',''];
   $('#pageTitle').textContent=t; $('#pageSub').textContent=s;
   const render=window['render_'+page.replace(/-/g,'_')];
